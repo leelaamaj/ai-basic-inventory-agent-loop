@@ -1,7 +1,16 @@
 [project]
-name = "python-hello"
+name = "inventory-agent"
 version = "0.1.0"
-description = "4Geeks Academy Python starter template"
+description = "CSV-backed coffee shop inventory and tool-calling agent"
 readme = "README.md"
-requires-python = ">=3.15"
-dependencies = []
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "openai>=1.75",
+    "python-dotenv>=1.0",
+    "uvicorn>=0.34",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3"]

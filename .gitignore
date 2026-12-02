@@ -11,3 +11,12 @@ venv/
 
 # OS / editor
 .DS_Store
+
+# Runtime data and test artifacts
+products.csv
+products.csv.lock
+conversation_log.csv
+conversation_log.csv.lock
+.preview/
+.pytest_cache/
+.venv-cache/

@@ -1,59 +1,71 @@
-# Python Hello
+# AI Basic Inventory Agent Loop
 
-The most basic boilerplate to start a Python project at 4Geeks: start your very first Python project from scratch.
+A coffee shop supply inventory with a FastAPI backend, a terminal agent, and a local browser preview. The agent uses Groq function calling to read inventory, register products, record deliveries and sales, and report low stock.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/4GeeksAcademy/python-hello)
+## Setup
 
-## Getting started
+Use Python 3.12 or newer on macOS, Linux, or WSL and install [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root run:
 
-### Option 1: Codespaces or Dev Container (recommended)
-
-Open this repository in GitHub Codespaces (or in VS Code with the Dev Containers extension). Everything is installed for you automatically:
-
-- Python 3.15
-- [uv](https://docs.astral.sh/uv/), the package and project manager
-- The 4Geeks Student extension and the Python extensions for VS Code
-
-### Option 2: Local setup
-
-Make sure you have Python 3.15 or newer installed. We strongly recommend [installing uv](https://docs.astral.sh/uv/getting-started/installation/), which can also install Python for you. Then run:
-
-```bash
-$ uv sync
+```sh
+uv sync --locked
+cp .env.example .env
 ```
 
-## What to do next?
+Set `GROQ_API_KEY` in `.env` using your [Groq console](https://console.groq.com/keys). Keep the file local. The default model is `openai/gpt-oss-20b`. Set `GROQ_MODEL` if your account uses another tool-capable Groq model. The REST API and automated tests work without an API key.
 
-Open the `main.py` file and start writing your code.
+## Run the required API and CLI
 
-Execute your code by typing the following command on your terminal:
+Start the API first in terminal 1:
 
-```bash
-$ uv run main.py
+```sh
+uv run uvicorn api.app:app --reload
 ```
 
-You can create and include as many Python files (a.k.a. modules) as you want using `import` statements.
+Then start the agent from the repository root in terminal 2:
 
-### Installing packages
-
-```bash
-$ uv add requests
+```sh
+uv run python agent.py
 ```
 
-This adds the package to `pyproject.toml` and `uv.lock`, so anyone who clones your project gets the same versions with `uv sync`.
+Try these prompts in order:
 
-## Alternative: using pip
+1. “Add oat milk with 6 liters in stock, then show low-stock alerts.”
+2. “We just received 30 liters of that product. Update the stock.”
+3. “We sold 12 liters of oat milk. How much is left?”
+4. “What products are running low?”
 
-If you prefer not to use uv, you can work with the standard `venv` and `pip` tools:
+Type `exit` or press Ctrl+C to stop the agent. Stop the API with Ctrl+C when finished. To start a fresh conversation while the API remains running, run the agent command again. Product data remains in `products.csv` across server restarts. Each agent session adds events to the same `conversation_log.csv` with `actor`, `message`, `tool_call`, and an ISO 8601 `timestamp`. The session history used by the model lives in memory.
 
-```bash
-$ python3 -m venv .venv
-$ source .venv/bin/activate      # On Windows: .venv\Scripts\activate
-$ python3 main.py
+## Try the browser preview with sample data
+
+Run this from the repository root. Preview writes and conversation events go into the ignored `.preview/` directory.
+
+```sh
+mkdir -p .preview
+test -e .preview/products.csv || cp preview/sample-products.csv .preview/products.csv
+PRODUCTS_PATH=.preview/products.csv \
+CONVERSATION_LOG_PATH=.preview/conversation_log.csv \
+INVENTORY_API_URL=http://127.0.0.1:8765 \
+uv run uvicorn api.app:app --host 127.0.0.1 --port 8765
 ```
 
-To install a package, run `pip install requests`, and remember to add it to the `dependencies` list in `pyproject.toml` so your project keeps track of it.
+Open [the local chat](http://127.0.0.1:8765/) or [interactive API docs](http://127.0.0.1:8765/docs). Example buttons fill in a prompt for review before you send it. The preview uses the same agent and API as the CLI. Starting a new browser chat clears the conversation displayed on that page. Inventory changes remain saved.
 
-### Contributors
+## API
 
-This template was built as part of the [4Geeks Python Resources](https://4geeks.com/technology/python) for learning at [4Geeks.com](https://4geeks.com) by [Alejandro Sanchez](https://twitter.com/alesanchezr) and [many other contributors](https://github.com/4GeeksAcademy/python-hello/graphs/contributors).
+| Method and path | Body or query | Success |
+| --- | --- | --- |
+| `GET /inventory` | | 200 with all products |
+| `POST /inventory` | `{"name":"Oat milk","quantity":6,"unit":"L"}` | 201 with the product and ID |
+| `PATCH /inventory/{product_id}` | `{"delta":30}` for a delivery or `{"delta":-12}` for a sale | 200 with updated product |
+| `GET /inventory/alerts` | Optional `threshold` defaults to 10 | 200 with products strictly below the threshold |
+
+Invalid input gets a 422 with details. Missing products get a 404. Duplicate product names and sales exceeding stock get a 409. Quantities may be fractional.
+
+## Verification
+
+```sh
+uv run pytest -q
+```
+
+See the [course checklist and verification evidence](CHECKLIST.md) for all 27 items.

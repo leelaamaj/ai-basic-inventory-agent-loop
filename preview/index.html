@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stockroom · Inventory Agent</title>
+  <link rel="stylesheet" href="/preview/styles.css">
+  <script src="/preview/chat.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7h6l2 2h2l2-2h6v11H3z"/></svg>
+        </span>
+        Stockroom
+      </div>
+      <a href="/docs" target="_blank" rel="noopener">API docs <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <h1>Inventory Agent</h1>
+      <p>Ask about stock, record a delivery, or log a sale.</p>
+    </div>
+    <div class="panels">
+      <section class="panel conversation" aria-labelledby="chat-heading">
+        <header class="panel-header">
+          <h2 id="chat-heading">Conversation</h2>
+          <button class="text-button" id="new-chat" type="button">New chat</button>
+        </header>
+        <div id="messages" role="log" aria-label="Conversation messages">
+          <p class="bubble assistant">What would you like to check or update?</p>
+        </div>
+        <div class="examples" aria-label="Example messages">
+          <button type="button" data-message="What products are running low?">Check low stock</button>
+          <button type="button" data-message="We received 30 liters of oat milk. Update the stock.">Receive oat milk</button>
+          <button type="button" data-message="We sold 3 kg of Arabica. Update the stock.">Log an Arabica sale</button>
+        </div>
+        <form id="composer">
+          <label class="visually-hidden" for="message">Message</label>
+          <input id="message" type="text" placeholder="Type a message…" maxlength="2000" autocomplete="off" required>
+          <button class="send" type="submit">Send</button>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="inventory-heading">
+        <header class="panel-header">
+          <h2 id="inventory-heading">Live inventory</h2>
+          <span id="stock-label">Stock on hand</span>
+        </header>
+        <table>
+          <thead><tr><th scope="col">Product</th><th scope="col">Stock</th><th scope="col">Status</th></tr></thead>
+          <tbody id="stock"><tr><td colspan="3">Loading inventory…</td></tr></tbody>
+        </table>
+        <p class="stock-note">Low stock means fewer than 10.</p>
+      </section>
+    </div>
+    <footer>Local inventory workspace</footer>
+  </main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
-  "name": "python-hello",
-  "image": "mcr.microsoft.com/devcontainers/python:3.15",
+  "name": "inventory-agent",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "containerEnv": {
     "UV_LINK_MODE": "copy"
   },
@@ -20,6 +20,6 @@
       }
     }
   },
-  "postCreateCommand": "python -m pip install --upgrade pip uv && uv sync",
+  "postCreateCommand": "python -m pip install --upgrade pip uv && uv sync --locked",
   "remoteUser": "vscode"
 }
