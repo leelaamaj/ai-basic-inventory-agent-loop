@@ -116,3 +116,43 @@ def test_model_failure_and_bounded_loop(tmp_path):
     model, snapshots = scripted(*replies)
     assert "tool limit" in InventoryAgent(model, Mock(), log).reply("Check stock.")
     assert len(snapshots) == MAX_ROUNDS
+
+
+def test_history_keeps_complete_turns_and_full_log(tmp_path, monkeypatch):
+    monkeypatch.setattr("agent.MAX_HISTORY_TURNS", 2)
+    model, snapshots = scripted(
+        completion("First reply"),
+        completion(calls=[tool("unknown", {}, "kept-call")]),
+        completion("Second reply"),
+        completion("Third reply"),
+    )
+    path = tmp_path / "conversation.csv"
+    agent = InventoryAgent(model, Mock(), ConversationLog(path))
+    for prompt in ("first", "second", "third"):
+        agent.reply(prompt)
+    messages = snapshots[-1]["messages"]
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "tool", "assistant", "user"]
+    assert messages[1]["content"] == "second"
+    assert messages[2]["tool_calls"][0]["id"] == messages[3]["tool_call_id"] == "kept-call"
+    with path.open() as file:
+        assert [r["message"] for r in csv.DictReader(file) if r["actor"] == "user"] == ["first", "second", "third"]
+
+
+def test_idle_session_closes_and_next_request_starts_fresh(tmp_path, monkeypatch):
+    from threading import Event
+
+    closed = Event()
+    first, second = Mock(), Mock()
+    first.reply.return_value = second.reply.return_value = "ok"
+    first.model_client.close.side_effect = closed.set
+    monkeypatch.setattr("api.app.build_agent", Mock(side_effect=[first, second]))
+    monkeypatch.setattr("api.app.SESSION_IDLE_SECONDS", 0)
+    monkeypatch.setattr("api.app.SWEEP_SECONDS", 0.01)
+    with TestClient(create_app(tmp_path / "products.csv")) as api:
+        original = api.post("/chat", json={"message": "Hello"}).json()["session_id"]
+        assert closed.wait(timeout=3)
+        replacement = api.post("/chat", json={"message": "Hello again", "session_id": original})
+        assert replacement.status_code == 200
+        assert replacement.json()["session_id"] != original
+    first.model_client.close.assert_called_once()
+    second.model_client.close.assert_called_once()

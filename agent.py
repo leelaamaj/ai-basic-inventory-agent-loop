@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_API = "http://127.0.0.1:8000"
 DEFAULT_MODEL = "openai/gpt-oss-20b"
 MAX_ROUNDS = 8
+MAX_HISTORY_TURNS = 12
 SYSTEM_MESSAGE = """You manage a coffee shop supply inventory. Use the inventory
 tools for current facts and for changes explicitly requested by the user.
 Resolve product IDs from the inventory and use the stored unit. If the product
@@ -124,6 +125,10 @@ class InventoryAgent:
     def reply(self, message):
         self.log.append("user", message)
         self.history.append({"role": "user", "content": message})
+        # Drop whole turns so a tool result always retains its matching call.
+        starts = [i for i, item in enumerate(self.history) if item["role"] == "user"]
+        if len(starts) > MAX_HISTORY_TURNS:
+            del self.history[1:starts[-MAX_HISTORY_TURNS]]
         allow_writes = True
         for _ in range(MAX_ROUNDS):
             try:
